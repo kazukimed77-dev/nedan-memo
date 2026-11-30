@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>値段メモ</title>
+<meta name="description" content="Vlog用のメニュー・値段メモ">
+<meta name="theme-color" content="#1f1b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="値段メモ">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+:root {
+  --bg: #f6f2ec;
+  --surface: #ffffff;
+  --surface-2: #efe9e0;
+  --ink: #1f1b16;
+  --ink-2: #6b625a;
+  --line: #e2dbd1;
+  --accent: #d9542b;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe5dc;
+  --ok: #2f7d4f;
+  --danger: #b3261e;
+  --radius: 16px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --app-h: 100dvh;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15120f;
+    --surface: #221e1a;
+    --surface-2: #2d2823;
+    --ink: #f3ede6;
+    --ink-2: #a9a097;
+    --line: #3a342e;
+    --accent: #f07045;
+    --accent-ink: #1a0f0a;
+    --accent-soft: #3d241a;
+    --ok: #6cc08e;
+    --danger: #ff8a80;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  overscroll-behavior: none;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+input { -webkit-appearance: none; appearance: none; }
+.hidden { display: none !important; }
+
+#app {
+  height: var(--app-h);
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+/* Header */
+.top {
+  flex: none;
+  padding: calc(var(--safe-t) + 10px) 16px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+}
+.top h1 {
+  font-size: 22px;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: .01em;
+}
+.icon-btn {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: grid; place-items: center;
+  flex: none;
+  color: var(--ink);
+}
+.icon-btn:active { background: var(--surface-2); }
+.icon-btn svg { width: 24px; height: 24px; }
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 16px 16px;
+}
+
+/* Home cards */
+.place-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: stretch;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.place-card .main {
+  flex: 1; min-width: 0;
+  text-align: left;
+  padding: 14px 16px;
+}
+.place-card .main:active { background: var(--surface-2); }
+.place-card .name {
+  font-weight: 700; font-size: 18px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.meta { color: var(--ink-2); font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.place-card .copy {
+  flex: none;
+  width: 64px;
+  border-left: 1px solid var(--line);
+  display: grid; place-items: center;
+  color: var(--ink-2);
+}
+.place-card .copy:active { background: var(--surface-2); }
+.place-card .copy svg { width: 24px; height: 24px; }
+
+.empty {
+  text-align: center;
+  color: var(--ink-2);
+  padding: 48px 16px 24px;
+}
+.empty .big { font-size: 44px; margin-bottom: 8px; }
+
+/* Bottom action area */
+.dock {
+  flex: none;
+  padding: 10px 16px calc(var(--safe-b) + 12px);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%;
+  min-height: 60px;
+  border-radius: var(--radius);
+  font-size: 19px;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.primary:active { filter: brightness(.92); }
+.btn:active { filter: brightness(.95); }
+.btn.danger { background: transparent; color: var(--danger); min-height: 52px; font-size: 17px; }
+.btn svg { width: 22px; height: 22px; }
+.btn:disabled { opacity: .45; }
+
+/* Forms */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 14px; color: var(--ink-2); margin: 0 0 6px 2px; font-weight: 600; }
+.input {
+  width: 100%;
+  height: 54px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  padding: 0 14px;
+  font-size: 18px; /* >=16px prevents iOS zoom */
+  outline: none;
+}
+.input:focus { border-color: var(--accent); }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chip {
+  min-height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 17px;
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* Place detail */
+.place-head { padding: 0 16px 8px; flex: none; }
+.place-head .meta { margin-top: 0; }
+.copy-big { margin-top: 10px; min-height: 50px; font-size: 18px; }
+.copy-opts { display: flex; gap: 6px; margin-top: 6px; }
+.seg {
+  flex: 1;
+  min-height: 34px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.seg[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+.items { list-style: none; margin: 0; padding: 0; }
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-bottom: 8px;
+}
+.item:active { background: var(--surface-2); }
+.item .n { flex: 1; min-width: 0; }
+.item .ja { font-weight: 700; }
+.item .en { color: var(--ink-2); font-size: 15px; }
+.item .ja:empty, .item .en:empty { display: none; }
+.item .ja:empty + .en { font-weight: 700; color: var(--ink); font-size: 17px; }
+.item .p { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 18px; }
+.item.flash { animation: flash 1s ease-out; }
+@keyframes flash { from { background: var(--accent-soft); } to { background: var(--surface); } }
+.count-line { color: var(--ink-2); font-size: 13px; margin: 4px 2px 8px; }
+
+/* Entry form (bottom, one-hand) */
+.entry {
+  flex: none;
+  padding: 10px 12px calc(var(--safe-b) + 10px);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 18px rgba(0,0,0,.06);
+}
+.entry .row { display: flex; gap: 8px; margin-bottom: 8px; }
+.entry .input { height: 50px; }
+.entry .price { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.cur {
+  flex: none;
+  display: flex;
+  border-radius: 14px;
+  background: var(--surface-2);
+  padding: 3px;
+}
+.cur button {
+  width: 62px;
+  border-radius: 11px;
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.cur button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.entry .btn { min-height: 58px; }
+
+/* Sheet */
+.sheet-wrap {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.4);
+  display: flex; align-items: flex-end; justify-content: center;
+  z-index: 20;
+}
+.sheet {
+  background: var(--bg);
+  width: 100%; max-width: 640px;
+  border-radius: 22px 22px 0 0;
+  padding: 18px 16px calc(var(--safe-b) + 16px);
+  max-height: 92%;
+  overflow-y: auto;
+}
+.sheet h2 { margin: 0 0 14px; font-size: 20px; }
+.sheet .btns { display: grid; gap: 8px; margin-top: 6px; }
+.grip { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: -6px auto 12px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--safe-t) + 14px);
+  transform: translateX(-50%) translateY(-20px);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity .2s, transform .2s;
+  z-index: 50;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.section-title { font-size: 13px; color: var(--ink-2); font-weight: 700; margin: 22px 2px 8px; letter-spacing: .04em; }
+.link-row { display: grid; gap: 8px; }
+.note { font-size: 13px; color: var(--ink-2); margin: 8px 2px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* =========================================================
+   Data layer (IndexedDB)
+   ---------------------------------------------------------
+   DB "vlog-price-memo"  version 1
+   stores:
+     places { id, name, type, date(YYYY-MM-DD), createdAt, updatedAt,
+              tripId (null; 将来: 旅行ごとにまとめる),
+              taxRate, tipRate (null; 将来: 税・チップ計算),
+              photoIds [] (将来: 写真添付), note }
+     items  { id, placeId, nameJa, nameEn, price (number|null),
+              currency ('USD'|'JPY'), order, createdAt, updatedAt,
+              photoIds [] , note, timecode (null; 将来: SRT書き出し) }
+     meta   { key, value }  (設定など)
+   将来の stores（version 2 以降で追加するだけ。既存データの変換は不要）:
+     trips  { id, name, startDate, endDate, homeCurrency }
+     photos { id, ownerType, ownerId, blob, createdAt }
+   ========================================================= */
+const DB_NAME = 'vlog-price-memo';
+const DB_VERSION = 1;
+const SCHEMA_VERSION = 1;
+let dbp = null;
+
+function openDB() {
+  if (dbp) return dbp;
+  dbp = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = req.result;
+      if (e.oldVersion < 1) {
+        const places = db.createObjectStore('places', { keyPath: 'id' });
+        places.createIndex('date', 'date');
+        places.createIndex('tripId', 'tripId');
+        const items = db.createObjectStore('items', { keyPath: 'id' });
+        items.createIndex('placeId', 'placeId');
+        db.createObjectStore('meta', { keyPath: 'key' });
+      }
+      // if (e.oldVersion < 2) { db.createObjectStore('trips', ...); db.createObjectStore('photos', ...); }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbp;
+}
+function p(req) { return new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
+function txDone(tx) { return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); }
+async function store(name, mode = 'readonly') { const db = await openDB(); return db.transaction(name, mode).objectStore(name); }
+
+const DB = {
+  async allPlaces() { return p((await store('places')).getAll()); },
+  async getPlace(id) { return p((await store('places')).get(id)); },
+  async putPlace(pl) { pl.updatedAt = Date.now(); const s = await store('places', 'readwrite'); const done = txDone(s.transaction); s.put(pl); await done; return pl; },
+  async itemsOf(placeId) {
+    const s = await store('items');
+    const list = await p(s.index('placeId').getAll(placeId));
+    return list.sort((a, b) => (a.order - b.order) || (a.createdAt - b.createdAt));
+  },
+  async allItems() { return p((await store('items')).getAll()); },
+  async putItem(it) {
+    it.updatedAt = Date.now();
+    const db = await openDB();
+    const tx = db.transaction(['items', 'places'], 'readwrite');
+    const done = txDone(tx);
+    tx.objectStore('items').put(it);
+    const ps = tx.objectStore('places');
+    const g = ps.get(it.placeId);
+    g.onsuccess = () => { const pl = g.result; if (pl) { pl.updatedAt = Date.now(); ps.put(pl); } };
+    await done;
+    return it;
+  },
+  async deleteItem(id) { const s = await store('items', 'readwrite'); const done = txDone(s.transaction); s.delete(id); await done; },
+  async deletePlace(id) {
+    const db = await openDB();
+    const tx = db.transaction(['items', 'places'], 'readwrite');
+    const done = txDone(tx);
+    const is = tx.objectStore('items');
+    const k = is.index('placeId').getAllKeys(id);
+    k.onsuccess = () => k.result.forEach(key => is.delete(key));
+    tx.objectStore('places').delete(id);
+    await done;
+  },
+  async getMeta(key, dflt) { const r = await p((await store('meta')).get(key)); return r ? r.value : dflt; },
+  async setMeta(key, value) { const s = await store('meta', 'readwrite'); const done = txDone(s.transaction); s.put({ key, value }); await done; },
+  async importAll(data) {
+    const db = await openDB();
+    const tx = db.transaction(['items', 'places'], 'readwrite');
+    const done = txDone(tx);
+    (data.places || []).forEach(x => tx.objectStore('places').put(normalizePlace(x)));
+    (data.items || []).forEach(x => tx.objectStore('items').put(normalizeItem(x)));
+    await done;
+  }
+};
+
+function uid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+function todayStr() {
+  const d = new Date();
+  const z = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+function normalizePlace(x) {
+  return Object.assign({
+    id: uid(), name: '', type: 'cafe', date: todayStr(), createdAt: Date.now(), updatedAt: Date.now(),
+    tripId: null, taxRate: null, tipRate: null, photoIds: [], note: ''
+  }, x);
+}
+function normalizeItem(x) {
+  return Object.assign({
+    id: uid(), placeId: null, nameJa: '', nameEn: '', price: null, currency: 'USD', order: Date.now(),
+    createdAt: Date.now(), updatedAt: Date.now(), photoIds: [], note: '', timecode: null
+  }, x);
+}
+
+/* ========================= Helpers ========================= */
+const TYPES = [
+  { key: 'cafe', label: 'カフェ', emoji: '☕️' },
+  { key: 'restaurant', label: 'レストラン', emoji: '🍽️' },
+  { key: 'museum', label: '美術館', emoji: '🖼️' },
+  { key: 'sightseeing', label: '観光地', emoji: '📍' },
+];
+const typeOf = k => TYPES.find(t => t.key === k) || TYPES[0];
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmtDate(s) {
+  if (!s) return '';
+  const [y, m, d] = s.split('-').map(Number);
+  const w = '日月火水木金土'[new Date(y, m - 1, d).getDay()];
+  return `${y}/${m}/${d}（${w}）`;
+}
+function fmtPrice(price, currency) {
+  if (price === null || price === undefined || price === '' || isNaN(price)) return '';
+  const n = Number(price);
+  if (currency === 'JPY') return '¥' + Math.round(n).toLocaleString('ja-JP');
+  const s = Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return '$' + s;
+}
+function parsePrice(str) {
+  if (str == null) return null;
+  // 全角数字・カンマ・通貨記号を許容
+  const t = String(str).replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，\s$¥￥円]/g, '');
+  if (t === '') return null;
+  const n = Number(t);
+  return isFinite(n) ? n : null;
+}
+function itemName(it, mode) {
+  const ja = (it.nameJa || '').trim(), en = (it.nameEn || '').trim();
+  if (mode === 'ja') return ja || en;
+  if (mode === 'en') return en || ja;
+  if (ja && en) return `${ja} / ${en}`;
+  return ja || en;
+}
+function itemLine(it, mode) {
+  const name = itemName(it, mode);
+  const price = fmtPrice(it.price, it.currency);
+  return [name, price].filter(Boolean).join(' ');
+}
+function placeText(pl, items, mode) {
+  return [pl.name, ...items.map(it => itemLine(it, mode))].join('\n');
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* fall through */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+function haptic() { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
+
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+};
+
+/* ========================= State ========================= */
+const state = {
+  currency: 'USD',
+  nameMode: 'both', // both | ja | en
+};
+
+const app = document.getElementById('app');
+
+/* ========================= Routing ========================= */
+function go(hash) { if (location.hash !== hash) location.hash = hash; else route(); }
+window.addEventListener('hashchange', route);
+
+async function route() {
+  closeSheet();
+  const h = location.hash || '#/';
+  const m = h.match(/^#\/place\/(.+)$/);
+  if (h === '#/new') return renderNewPlace();
+  if (h === '#/settings') return renderSettings();
+  if (m) return renderPlace(decodeURIComponent(m[1]));
+  return renderHome();
+}
+
+/* ========================= Home ========================= */
+async function renderHome() {
+  const [places, items] = await Promise.all([DB.allPlaces(), DB.allItems()]);
+  const counts = {};
+  items.forEach(it => { counts[it.placeId] = (counts[it.placeId] || 0) + 1; });
+  places.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
+
+  app.innerHTML = `
+    <header class="top">
+      <h1>値段メモ</h1>
+      <button class="icon-btn" id="settingsBtn" aria-label="設定とバックアップ">${ICON.gear}</button>
+    </header>
+    <main class="scroll" id="list">
+      ${places.length === 0 ? `
+        <div class="empty">
+          <div class="big">🧾</div>
+          <div>まだお店・場所がありません。<br>下のボタンから追加してください。</div>
+        </div>` : places.map(pl => {
+          const t = typeOf(pl.type);
+          return `
+          <div class="place-card">
+            <button class="main" data-open="${esc(pl.id)}">
+              <div class="name">${esc(pl.name) || '（名前なし）'}</div>
+              <div class="meta"><span class="tag">${t.emoji} ${t.label}</span><span>${fmtDate(pl.date)}</span><span>${counts[pl.id] || 0}品</span></div>
+            </button>
+            <button class="copy" data-copy="${esc(pl.id)}" aria-label="${esc(pl.name)}をコピー">${ICON.copy}</button>
+          </div>`;
+        }).join('')}
+    </main>
+    <div class="dock">
+      <button class="btn primary" id="newBtn">${ICON.plus}お店・場所を追加</button>
+    </div>`;
+
+  app.querySelector('#newBtn').onclick = () => go('#/new');
+  app.querySelector('#settingsBtn').onclick = () => go('#/settings');
+  app.querySelectorAll('[data-open]').forEach(b => b.onclick = () => go('#/place/' + encodeURIComponent(b.dataset.open)));
+  app.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const pl = places.find(x => x.id === b.dataset.copy);
+    const its = await DB.itemsOf(pl.id);
+    const ok = await copyText(placeText(pl, its, state.nameMode));
+    haptic();
+    toast(ok ? `コピーしました（${its.length}品）` : 'コピーできませんでした');
+  });
+}
+
+/* ========================= New place ========================= */
+function placeFormHTML(pl) {
+  return `
+    <div class="field">
+      <label for="pName">お店・場所の名前</label>
+      <input class="input" id="pName" type="text" enterkeyhint="done" autocomplete="off" placeholder="例：Blue Bottle Coffee" value="${esc(pl.name)}">
+    </div>
+    <div class="field">
+      <label>種類</label>
+      <div class="chips" id="pType">
+        ${TYPES.map(t => `<button type="button" class="chip" data-type="${t.key}" aria-pressed="${pl.type === t.key}">${t.emoji} ${t.label}</button>`).join('')}
+      </div>
+    </div>
+    <div class="field">
+      <label for="pDate">日付（自動で今日）</label>
+      <input class="input" id="pDate" type="date" value="${esc(pl.date)}">
+    </div>`;
+}
+function bindPlaceForm(root, pl) {
+  root.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
+    pl.type = b.dataset.type;
+    root.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+}
+
+async function renderNewPlace() {
+  const lastType = await DB.getMeta('lastType', 'cafe');
+  const pl = normalizePlace({ type: lastType, date: todayStr() });
+  app.innerHTML = `
+    <header class="top">
+      <button class="icon-btn" id="back" aria-label="戻る">${ICON.back}</button>
+      <h1>お店・場所を追加</h1>
+    </header>
+    <main class="scroll">${placeFormHTML(pl)}</main>
+    <div class="dock">
+      <button class="btn primary" id="save">作成して項目を入力</button>
+    </div>`;
+  bindPlaceForm(app, pl);
+  const name = app.querySelector('#pName');
+  const save = async () => {
+    pl.name = name.value.trim();
+    pl.date = app.querySelector('#pDate').value || todayStr();
+    if (!pl.name) { name.focus(); toast('名前を入れてください'); return; }
+    await DB.putPlace(pl);
+    await DB.setMeta('lastType', pl.type);
+    haptic();
+    location.replace('#/place/' + encodeURIComponent(pl.id) + '?new');
+  };
+  name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } });
+  app.querySelector('#save').onclick = save;
+  app.querySelector('#back').onclick = () => history.length > 1 ? history.back() : go('#/');
+  setTimeout(() => name.focus(), 50);
+}
+
+/* ========================= Place detail ========================= */
+async function renderPlace(idRaw) {
+  const [id, flag] = idRaw.split('?');
+  const pl = await DB.getPlace(id);
+  if (!pl) return go('#/');
+  let items = await DB.itemsOf(id);
+  const t = typeOf(pl.type);
+
+  app.innerHTML = `
+    <header class="top">
+      <button class="icon-btn" id="back" aria-label="一覧へ戻る">${ICON.back}</button>
+      <h1>${esc(pl.name)}</h1>
+      <button class="icon-btn" id="editPlace" aria-label="お店を編集">${ICON.more}</button>
+    </header>
+    <div class="place-head">
+      <div class="meta"><span class="tag">${t.emoji} ${t.label}</span><span>${fmtDate(pl.date)}</span></div>
+      <button class="btn copy-big" id="copyAll">${ICON.copy}<span id="copyLabel">一覧をコピー</span></button>
+      <div class="copy-opts" role="group" aria-label="コピーする名前">
+        <button class="seg" data-mode="both">日本語＋英語</button>
+        <button class="seg" data-mode="ja">日本語</button>
+        <button class="seg" data-mode="en">English</button>
+      </div>
+    </div>
+    <main class="scroll" id="scroller">
+      <div class="count-line" id="countLine"></div>
+      <ul class="items" id="items"></ul>
+    </main>
+    <form class="entry" id="entry" autocomplete="off">
+      <div class="row">
+        <input class="input" id="nJa" type="text" placeholder="名前（日本語）" enterkeyhint="next" lang="ja">
+      </div>
+      <div class="row">
+        <input class="input" id="nEn" type="text" placeholder="Name (English)" enterkeyhint="next" lang="en" autocapitalize="words">
+      </div>
+      <div class="row">
+        <input class="input price" id="price" type="text" inputmode="decimal" placeholder="値段" enterkeyhint="done">
+        <div class="cur" role="group" aria-label="通貨">
+          <button type="button" data-cur="USD">$ USD</button>
+          <button type="button" data-cur="JPY">¥ JPY</button>
+        </div>
+      </div>
+      <button class="btn primary" type="submit" id="addBtn">${ICON.plus}追加して次へ</button>
+    </form>`;
+
+  const $ = s => app.querySelector(s);
+  const list = $('#items'), nJa = $('#nJa'), nEn = $('#nEn'), price = $('#price');
+
+  function renderItems(flashId) {
+    list.innerHTML = items.map(it => `
+      <li><button class="item${it.id === flashId ? ' flash' : ''}" data-id="${esc(it.id)}">
+        <div class="n"><div class="ja">${esc(it.nameJa)}</div><div class="en">${esc(it.nameEn)}</div></div>
+        <div class="p">${esc(fmtPrice(it.price, it.currency))}</div>
+      </button></li>`).join('');
+    $('#countLine').textContent = items.length ? `${items.length}品（タップで編集）` : 'まだ項目がありません。下の欄から追加してください。';
+    $('#copyAll').disabled = items.length === 0;
+    list.querySelectorAll('[data-id]').forEach(b => b.onclick = () => openItemSheet(items.find(x => x.id === b.dataset.id)));
+  }
+  function setCur(c) {
+    state.currency = c;
+    app.querySelectorAll('[data-cur]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cur === c));
+    price.placeholder = c === 'JPY' ? '値段（円）' : '値段（ドル）';
+  }
+  function setMode(m) {
+    state.nameMode = m;
+    app.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  }
+  setCur(state.currency);
+  setMode(state.nameMode);
+  renderItems();
+
+  app.querySelectorAll('[data-cur]').forEach(b => b.onclick = () => { setCur(b.dataset.cur); DB.setMeta('currency', b.dataset.cur); });
+  app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { setMode(b.dataset.mode); DB.setMeta('nameMode', b.dataset.mode); });
+
+  // Enter で次の欄へ
+  nJa.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); nEn.focus(); } });
+  nEn.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); price.focus(); } });
+
+  $('#entry').onsubmit = async (e) => {
+    e.preventDefault();
+    const ja = nJa.value.trim(), en = nEn.value.trim();
+    const pr = parsePrice(price.value);
+    if (!ja && !en) { toast('名前を入れてください'); nJa.focus(); return; }
+    if (price.value.trim() && pr === null) { toast('値段は数字で入れてください'); price.focus(); return; }
+    const it = normalizeItem({ placeId: pl.id, nameJa: ja, nameEn: en, price: pr, currency: state.currency, order: Date.now() });
+    await DB.putItem(it);
+    items.push(it);
+    renderItems(it.id);
+    nJa.value = ''; nEn.value = ''; price.value = '';
+    nJa.focus();
+    haptic();
+    const sc = $('#scroller'); sc.scrollTop = sc.scrollHeight;
+    toast('追加しました');
+  };
+
+  $('#copyAll').onclick = async () => {
+    const ok = await copyText(placeText(pl, items, state.nameMode));
+    haptic();
+    toast(ok ? `コピーしました（${items.length}品）` : 'コピーできませんでした');
+  };
+  $('#back').onclick = () => go('#/');
+  $('#editPlace').onclick = () => openPlaceSheet(pl);
+
+  function openItemSheet(it) {
+    const draft = Object.assign({}, it);
+    openSheet(`
+      <h2>項目を編集</h2>
+      <div class="field"><label for="eJa">名前（日本語）</label><input class="input" id="eJa" type="text" value="${esc(it.nameJa)}"></div>
+      <div class="field"><label for="eEn">Name (English)</label><input class="input" id="eEn" type="text" value="${esc(it.nameEn)}" autocapitalize="words"></div>
+      <div class="field"><label for="ePr">値段</label>
+        <div class="entry" style="padding:0;border:0;box-shadow:none;background:none"><div class="row">
+          <input class="input price" id="ePr" type="text" inputmode="decimal" value="${it.price ?? ''}">
+          <div class="cur" id="eCur">
+            <button type="button" data-ecur="USD" aria-pressed="${it.currency === 'USD'}">$ USD</button>
+            <button type="button" data-ecur="JPY" aria-pressed="${it.currency === 'JPY'}">¥ JPY</button>
+          </div>
+        </div></div>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="eSave">保存</button>
+        <button class="btn" id="eCancel">キャンセル</button>
+        <button class="btn danger" id="eDel">この項目を削除</button>
+      </div>`, (sh) => {
+      sh.querySelectorAll('[data-ecur]').forEach(b => b.onclick = () => {
+        draft.currency = b.dataset.ecur;
+        sh.querySelectorAll('[data-ecur]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      });
+      sh.querySelector('#eCancel').onclick = closeSheet;
+      sh.querySelector('#eSave').onclick = async () => {
+        draft.nameJa = sh.querySelector('#eJa').value.trim();
+        draft.nameEn = sh.querySelector('#eEn').value.trim();
+        const raw = sh.querySelector('#ePr').value;
+        draft.price = parsePrice(raw);
+        if (!draft.nameJa && !draft.nameEn) { toast('名前を入れてください'); return; }
+        if (String(raw).trim() && draft.price === null) { toast('値段は数字で入れてください'); return; }
+        await DB.putItem(draft);
+        items = items.map(x => x.id === draft.id ? draft : x);
+        closeSheet(); renderItems(draft.id); toast('保存しました');
+      };
+      const del = sh.querySelector('#eDel');
+      del.onclick = async () => {
+        if (del.dataset.confirm !== '1') { del.dataset.confirm = '1'; del.textContent = 'もう一度タップで削除'; return; }
+        await DB.deleteItem(it.id);
+        items = items.filter(x => x.id !== it.id);
+        closeSheet(); renderItems(); toast('削除しました');
+      };
+    });
+  }
+
+  if (flag === 'new') {
+    history.replaceState(null, '', '#/place/' + encodeURIComponent(pl.id));
+    setTimeout(() => nJa.focus(), 60);
+  }
+}
+
+function openPlaceSheet(pl) {
+  const draft = Object.assign({}, pl);
+  openSheet(`
+    <h2>お店・場所を編集</h2>
+    ${placeFormHTML(draft)}
+    <div class="btns">
+      <button class="btn primary" id="sSave">保存</button>
+      <button class="btn" id="sCancel">キャンセル</button>
+      <button class="btn danger" id="sDel">このお店と全項目を削除</button>
+    </div>`, (sh) => {
+    bindPlaceForm(sh, draft);
+    sh.querySelector('#sCancel').onclick = closeSheet;
+    sh.querySelector('#sSave').onclick = async () => {
+      draft.name = sh.querySelector('#pName').value.trim();
+      draft.date = sh.querySelector('#pDate').value || draft.date;
+      if (!draft.name) { toast('名前を入れてください'); return; }
+      await DB.putPlace(draft);
+      closeSheet(); route(); toast('保存しました');
+    };
+    const del = sh.querySelector('#sDel');
+    del.onclick = async () => {
+      if (del.dataset.confirm !== '1') { del.dataset.confirm = '1'; del.textContent = 'もう一度タップで削除（元に戻せません）'; return; }
+      await DB.deletePlace(pl.id);
+      closeSheet(); go('#/'); toast('削除しました');
+    };
+  });
+}
+
+/* ========================= Settings / backup ========================= */
+async function renderSettings() {
+  const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted().catch(() => false) : false;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  app.innerHTML = `
+    <header class="top">
+      <button class="icon-btn" id="back" aria-label="戻る">${ICON.back}</button>
+      <h1>設定・バックアップ</h1>
+    </header>
+    <main class="scroll">
+      <div class="section-title">データの保存場所</div>
+      <p class="note">データはこのiPhoneの中だけに保存されます（サーバーには送信しません）。オフラインでも使えます。</p>
+      <p class="note">${standalone ? '✅ ホーム画面アプリとして起動中です。' : '⚠️ ホーム画面に追加して使うと、データが消えにくくなります。'}${persisted ? '<br>✅ 端末に永続保存が許可されています。' : ''}</p>
+      <div class="section-title">バックアップ</div>
+      <div class="link-row">
+        <button class="btn" id="exportBtn">バックアップを書き出す（JSON）</button>
+        <button class="btn" id="importBtn">バックアップから復元</button>
+        <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      </div>
+      <p class="note">機種変更やSafariのデータ削除の前に書き出しておくと安心です。復元は既存データに追加・上書きします。</p>
+      <div class="section-title">このアプリについて</div>
+      <p class="note">値段メモ v1 ・データ形式 v${SCHEMA_VERSION}</p>
+    </main>`;
+  app.querySelector('#back').onclick = () => go('#/');
+  app.querySelector('#exportBtn').onclick = async () => {
+    const data = { app: 'vlog-price-memo', schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), places: await DB.allPlaces(), items: await DB.allItems() };
+    const json = JSON.stringify(data, null, 2);
+    const fname = `nedan-memo-backup-${todayStr()}.json`;
+    const file = new File([json], fname, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: fname }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  const fileInput = app.querySelector('#importFile');
+  app.querySelector('#importBtn').onclick = () => fileInput.click();
+  fileInput.onchange = async () => {
+    const f = fileInput.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (data.app !== 'vlog-price-memo') throw new Error('format');
+      await DB.importAll(data);
+      toast(`復元しました（${(data.places || []).length}件）`);
+    } catch (e) { toast('このファイルは読み込めません'); }
+    fileInput.value = '';
+  };
+}
+
+/* ========================= Sheet ========================= */
+function openSheet(html, bind) {
+  closeSheet();
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet-wrap';
+  wrap.id = 'sheet';
+  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grip"></div>${html}</div>`;
+  wrap.addEventListener('click', e => { if (e.target === wrap) closeSheet(); });
+  document.body.appendChild(wrap);
+  bind(wrap);
+}
+function closeSheet() { const s = document.getElementById('sheet'); if (s) s.remove(); }
+
+/* ========================= Keyboard-aware height (iOS) ========================= */
+function fitViewport() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+  if (vv && vv.offsetTop) window.scrollTo(0, 0);
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', fitViewport);
+  visualViewport.addEventListener('scroll', fitViewport);
+}
+window.addEventListener('resize', fitViewport);
+
+/* ========================= Boot ========================= */
+(async function boot() {
+  fitViewport();
+  try {
+    state.currency = await DB.getMeta('currency', 'USD');
+    state.nameMode = await DB.getMeta('nameMode', 'both');
+  } catch (e) {
+    app.innerHTML = '<div class="empty"><div class="big">⚠️</div>この端末では保存領域が使えません。<br>プライベートブラウズをオフにしてください。</div>';
+    return;
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  route();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
