@@ -1,5 +1,5 @@
 // 値段メモ service worker: アプリ本体をキャッシュしてオフラインで起動できるようにする
-const CACHE = 'nedan-memo-v1';
+const CACHE = 'nedan-memo-v2';
 const ASSETS = [
   './',
   './index.html',

@@ -59,7 +59,7 @@ body {
   line-height: 1.45;
   overscroll-behavior: none;
 }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; padding: 0; }
 input { -webkit-appearance: none; appearance: none; }
 .hidden { display: none !important; }
@@ -208,7 +208,7 @@ input { -webkit-appearance: none; appearance: none; }
 /* Place detail */
 .place-head { padding: 0 16px 8px; flex: none; }
 .place-head .meta { margin-top: 0; }
-.copy-big { margin-top: 10px; min-height: 50px; font-size: 18px; }
+.copy-big { margin-top: 8px; min-height: 46px; font-size: 17px; }
 .copy-opts { display: flex; gap: 6px; margin-top: 6px; }
 .seg {
   flex: 1;
@@ -313,6 +313,46 @@ input { -webkit-appearance: none; appearance: none; }
 .section-title { font-size: 13px; color: var(--ink-2); font-weight: 700; margin: 22px 2px 8px; letter-spacing: .04em; }
 .link-row { display: grid; gap: 8px; }
 .note { font-size: 13px; color: var(--ink-2); margin: 8px 2px; }
+
+/* v2 */
+.chips.wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips.wrap .chip { min-height: 44px; padding: 0 12px; font-size: 15px; border-radius: 12px; }
+.field.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+select.input { -webkit-appearance: none; appearance: none; background-image: none; }
+textarea.input.area { height: auto; min-height: 64px; padding: 10px 14px; resize: none; font-size: 16px; line-height: 1.35; }
+.lookup { background: var(--surface); border: 1.5px dashed var(--accent); border-radius: var(--radius); padding: 12px; margin-bottom: 16px; }
+.lookup-title { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 8px; color: var(--accent); }
+.lookup-title svg { width: 20px; height: 20px; }
+.lookup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.btn.small { min-height: 48px; font-size: 14px; border-radius: 12px; gap: 4px; padding: 0 6px; }
+.btn.small svg { width: 18px; height: 18px; flex: none; }
+.lookup-status { font-size: 14px; margin-top: 8px; color: var(--ink-2); }
+.lookup-status:empty { display: none; }
+.lookup-status.ok { color: var(--ok); font-weight: 600; }
+.lookup-status.warn { color: var(--danger); }
+.cand-title { font-size: 13px; color: var(--ink-2); font-weight: 700; margin: 10px 2px 6px; }
+.cand { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); margin-bottom: 6px; }
+.cand:active { background: var(--surface-2); }
+.cand .cn { font-weight: 700; }
+.cand .ca { font-size: 13px; color: var(--ink-2); }
+.toggle2 { display: flex; border-radius: 14px; background: var(--surface-2); padding: 3px; height: 54px; }
+.toggle2 button { flex: 1; border-radius: 11px; font-weight: 800; color: var(--ink-2); }
+.toggle2 button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.toggle2.small { height: 40px; width: 150px; flex: none; }
+.toggle2.small button { font-size: 15px; }
+.tax-row { align-items: center; }
+.hint { font-size: 13px; color: var(--ink-2); flex: 1; text-align: right; }
+.entry .row { margin-bottom: 7px; }
+.entry .input { height: 48px; }
+.entry.flat { padding: 0; border: 0; box-shadow: none; background: none; }
+.cur button { width: auto; min-width: 62px; padding: 0 8px; }
+.item .p small { display: block; font-size: 11px; font-weight: 600; color: var(--ink-2); text-align: right; }
+.meta .addr { flex-basis: 100%; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.entry .cur button { min-width: 0; width: 54px; padding: 0; font-size: 13px; line-height: 1.1; }
+.toggle2.tax { height: 48px; width: 88px; flex: none; }
+.toggle2.tax button { font-size: 13px; }
+.place-head .meta .addr { margin-top: -2px; }
 </style>
 </head>
 <body>
@@ -327,12 +367,14 @@ input { -webkit-appearance: none; appearance: none; }
    ---------------------------------------------------------
    DB "vlog-price-memo"  version 1
    stores:
-     places { id, name, type, date(YYYY-MM-DD), createdAt, updatedAt,
+     places { id, name, type(表示ラベル。自由入力), date(YYYY-MM-DD), createdAt, updatedAt,
+              address, countryCode, lat, lng, mapsUrl,
+              currency (お店の通貨), taxMode ('incl'|'excl'),
               tripId (null; 将来: 旅行ごとにまとめる),
               taxRate, tipRate (null; 将来: 税・チップ計算),
               photoIds [] (将来: 写真添付), note }
      items  { id, placeId, nameJa, nameEn, price (number|null),
-              currency ('USD'|'JPY'), order, createdAt, updatedAt,
+              currency ('USD'|'JPY'|...), taxIncluded (bool|null), order, createdAt, updatedAt,
               photoIds [] , note, timecode (null; 将来: SRT書き出し) }
      meta   { key, value }  (設定など)
    将来の stores（version 2 以降で追加するだけ。既存データの変換は不要）:
@@ -423,28 +465,241 @@ function todayStr() {
   const z = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
 }
+
+/* ========================= Currency / country / tax ========================= */
+const CURRENCIES = {
+  JPY: { sym: '¥', dec: 0, label: '¥ JPY' },
+  USD: { sym: '$', dec: 2, label: '$ USD' },
+  EUR: { sym: '€', dec: 2, label: '€ EUR' },
+  GBP: { sym: '£', dec: 2, label: '£ GBP' },
+  KRW: { sym: '₩', dec: 0, label: '₩ KRW' },
+  TWD: { sym: 'NT$', dec: 0, label: 'NT$ TWD' },
+  CNY: { sym: 'CN¥', dec: 2, label: 'CN¥ CNY' },
+  HKD: { sym: 'HK$', dec: 2, label: 'HK$ HKD' },
+  THB: { sym: '฿', dec: 2, label: '฿ THB' },
+  SGD: { sym: 'S$', dec: 2, label: 'S$ SGD' },
+  AUD: { sym: 'A$', dec: 2, label: 'A$ AUD' },
+  CAD: { sym: 'C$', dec: 2, label: 'C$ CAD' },
+  CHF: { sym: 'CHF ', dec: 2, label: 'CHF' },
+  MXN: { sym: 'MX$', dec: 2, label: 'MX$ MXN' },
+};
+const cur = c => CURRENCIES[c] || CURRENCIES.USD;
+const EURO = 'at be cy de ee es fi fr gr hr ie it lt lu lv mt nl pt si sk'.split(' ');
+function currencyForCountry(cc) {
+  cc = (cc || '').toLowerCase();
+  if (!cc) return null;
+  if (EURO.includes(cc)) return 'EUR';
+  return ({ jp: 'JPY', us: 'USD', gb: 'GBP', kr: 'KRW', tw: 'TWD', cn: 'CNY', hk: 'HKD', th: 'THB', sg: 'SGD', au: 'AUD', ca: 'CAD', ch: 'CHF', mx: 'MXN' })[cc] || null;
+}
+// 日本は税込、それ以外は税別
+function taxDefaultFor(cc, currency) {
+  if (cc) return cc.toLowerCase() === 'jp' ? 'incl' : 'excl';
+  return currency === 'JPY' ? 'incl' : 'excl';
+}
+const COUNTRY_WORDS = [
+  [/日本|Japan|〒\s?\d{3}-?\d{4}|[都道府県].{1,6}[市区町村]/i, 'jp'],
+  [/United States|USA|U\.S\.A|アメリカ|,\s*[A-Z]{2}\s+\d{5}(-\d{4})?\b/, 'us'],
+  [/United Kingdom|\bUK\b|イギリス|England|London/i, 'gb'],
+  [/France|フランス|Paris/i, 'fr'], [/Italy|Italia|イタリア/i, 'it'], [/Spain|España|スペイン/i, 'es'],
+  [/Germany|Deutschland|ドイツ/i, 'de'], [/South Korea|대한민국|韓国|Seoul/i, 'kr'], [/Taiwan|台湾|臺灣|台灣/i, 'tw'],
+  [/Hong Kong|香港/i, 'hk'], [/Thailand|タイ王国|Bangkok/i, 'th'], [/Singapore|シンガポール/i, 'sg'],
+  [/Australia|オーストラリア/i, 'au'], [/Canada|カナダ/i, 'ca'], [/Mexico|México|メキシコ/i, 'mx'],
+  [/China|中国/i, 'cn'], [/Switzerland|Schweiz|Suisse|スイス/i, 'ch'],
+];
+function countryFromText(t) {
+  if (!t) return null;
+  for (const [re, cc] of COUNTRY_WORDS) if (re.test(t)) return cc;
+  return null;
+}
+
+/* ========================= Place types ========================= */
+// type は表示ラベル（自由入力可）。v1 のキーは読み替える。
+const TYPE_PRESETS = [
+  ['カフェ', '☕️'], ['レストラン', '🍽️'], ['中華', '🥟'], ['ハンバーガー', '🍔'], ['ラーメン', '🍜'], ['寿司', '🍣'],
+  ['和食', '🍱'], ['イタリアン', '🍝'], ['ベーカリー', '🥐'], ['スイーツ', '🍰'], ['バー', '🍸'], ['美術館', '🖼️'], ['観光地', '📍'],
+];
+const EXTRA_EMOJI = { 'ピザ': '🍕', 'フレンチ': '🥖', '韓国料理': '🥘', 'タイ料理': '🍛', 'インド料理': '🍛', 'メキシカン': '🌮', 'ステーキ': '🥩', 'シーフード': '🦞', 'アイス': '🍦', 'ファストフード': '🍟', '博物館': '🏛️', '居酒屋': '🏮', '焼肉': '🥩', 'カレー': '🍛', 'うどん・そば': '🍜', 'ドーナツ': '🍩', 'ギャラリー': '🖼️', 'ショップ': '🛍️', 'ホテル': '🏨', '公園': '🌳' };
+const LEGACY_TYPES = { cafe: 'カフェ', restaurant: 'レストラン', museum: '美術館', sightseeing: '観光地' };
+function typeLabel(t) { return LEGACY_TYPES[t] || t || ''; }
+function typeEmoji(t) {
+  const l = typeLabel(t);
+  const p = TYPE_PRESETS.find(x => x[0] === l);
+  return p ? p[1] : (EXTRA_EMOJI[l] || '📍');
+}
+const CUISINE_JA = {
+  chinese: '中華', burger: 'ハンバーガー', ramen: 'ラーメン', sushi: '寿司', japanese: '和食', italian: 'イタリアン', pizza: 'ピザ',
+  french: 'フレンチ', korean: '韓国料理', thai: 'タイ料理', indian: 'インド料理', mexican: 'メキシカン', steak_house: 'ステーキ',
+  seafood: 'シーフード', ice_cream: 'アイス', coffee_shop: 'カフェ', donut: 'ドーナツ', curry: 'カレー', udon: 'うどん・そば',
+  soba: 'うどん・そば', yakiniku: '焼肉', izakaya: '居酒屋', bakery: 'ベーカリー', cake: 'スイーツ', dessert: 'スイーツ', bubble_tea: 'カフェ',
+};
+// OpenStreetMap のタグ → 日本語の種類
+function typeFromOSM(tags, cls, typ) {
+  tags = tags || {};
+  const k = cls || (tags.amenity ? 'amenity' : tags.tourism ? 'tourism' : tags.shop ? 'shop' : tags.leisure ? 'leisure' : tags.historic ? 'historic' : '');
+  const v = typ || tags[k] || '';
+  const cuisine = (tags.cuisine || '').split(/[;,]/)[0].trim().toLowerCase();
+  if (cuisine && CUISINE_JA[cuisine] && ['restaurant', 'fast_food', 'cafe', 'food_court'].includes(v)) return CUISINE_JA[cuisine];
+  const map = {
+    'amenity:cafe': 'カフェ', 'amenity:restaurant': 'レストラン', 'amenity:fast_food': 'ファストフード', 'amenity:food_court': 'レストラン',
+    'amenity:bar': 'バー', 'amenity:pub': 'バー', 'amenity:biergarten': 'バー', 'amenity:ice_cream': 'アイス',
+    'shop:bakery': 'ベーカリー', 'shop:pastry': 'スイーツ', 'shop:confectionery': 'スイーツ', 'shop:coffee': 'カフェ', 'shop:tea': 'カフェ',
+    'tourism:gallery': '美術館', 'tourism:attraction': '観光地', 'tourism:viewpoint': '観光地', 'tourism:theme_park': '観光地',
+    'tourism:zoo': '観光地', 'tourism:aquarium': '観光地', 'tourism:hotel': 'ホテル', 'historic:castle': '観光地', 'historic:monument': '観光地',
+    'leisure:park': '公園', 'amenity:place_of_worship': '観光地', 'amenity:arts_centre': '美術館',
+  };
+  if (k === 'tourism' && v === 'museum') return tags.museum === 'art' ? '美術館' : '博物館';
+  if (map[`${k}:${v}`]) return map[`${k}:${v}`];
+  if (k === 'shop') return 'ショップ';
+  return '';
+}
+
 function normalizePlace(x) {
-  return Object.assign({
-    id: uid(), name: '', type: 'cafe', date: todayStr(), createdAt: Date.now(), updatedAt: Date.now(),
+  const pl = Object.assign({
+    id: uid(), name: '', type: 'カフェ', date: todayStr(), createdAt: Date.now(), updatedAt: Date.now(),
+    address: '', countryCode: null, lat: null, lng: null, mapsUrl: '',
+    currency: null, taxMode: null,
     tripId: null, taxRate: null, tipRate: null, photoIds: [], note: ''
   }, x);
+  pl.type = typeLabel(pl.type);
+  return pl;
 }
 function normalizeItem(x) {
   return Object.assign({
-    id: uid(), placeId: null, nameJa: '', nameEn: '', price: null, currency: 'USD', order: Date.now(),
+    id: uid(), placeId: null, nameJa: '', nameEn: '', price: null, currency: 'USD', taxIncluded: null, order: Date.now(),
     createdAt: Date.now(), updatedAt: Date.now(), photoIds: [], note: '', timecode: null
   }, x);
 }
+// v1 のお店には通貨・税設定が無いので、項目や国から推定する
+function placeCurrency(pl, items) {
+  if (pl.currency) return pl.currency;
+  const c = currencyForCountry(pl.countryCode);
+  if (c) return c;
+  if (items && items.length) return items[items.length - 1].currency;
+  return state.currency || 'USD';
+}
+function placeTax(pl, currency) { return pl.taxMode || taxDefaultFor(pl.countryCode, currency); }
+
+/* ========================= Google Maps link parsing ========================= */
+function parseMapsShare(text) {
+  const out = { name: '', address: '', lat: null, lng: null, url: '', short: false, query: '' };
+  if (!text) return out;
+  text = text.trim();
+  const urls = text.match(/https?:\/\/[^\s<>"']+/g) || [];
+  out.url = urls[0] || '';
+  // URL 以外の行：1行目=店名、残り=住所（Googleマップの共有テキスト形式）
+  const lines = text.replace(/https?:\/\/[^\s<>"']+/g, '\n').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  if (lines.length) {
+    out.name = lines[0];
+    if (lines.length > 1) out.address = lines.slice(1).join(' ');
+  }
+  // 「店名 · 住所」形式
+  if (!out.address && out.name.includes(' · ')) {
+    const [a, ...b] = out.name.split(' · ');
+    out.name = a.trim(); out.address = b.join(' · ').trim();
+  }
+  for (const u of urls) {
+    let url; try { url = new URL(u); } catch (e) { continue; }
+    if (/goo\.gl$|^goo\.gl|maps\.app\.goo\.gl|g\.co$/.test(url.hostname)) { out.short = true; continue; }
+    const path = decodeURIComponent(url.pathname.replace(/\+/g, ' '));
+    const m3 = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    const mAt = path.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (m3) { out.lat = +m3[1]; out.lng = +m3[2]; } else if (mAt) { out.lat = +mAt[1]; out.lng = +mAt[2]; }
+    const mPlace = path.match(/\/place\/([^/@]+)/);
+    if (mPlace && !out.name) {
+      const parts = mPlace[1].split(',').map(s => s.trim());
+      out.name = parts[0];
+      if (!out.address && parts.length > 1) out.address = parts.slice(1).join(', ');
+    }
+    const q = url.searchParams.get('q') || url.searchParams.get('query') || url.searchParams.get('destination') || '';
+    const mq = q.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
+    if (mq) { if (out.lat == null) { out.lat = +mq[1]; out.lng = +mq[2]; } }
+    else if (q) out.query = q;
+    const ll = url.searchParams.get('ll') || url.searchParams.get('center');
+    if (ll && out.lat == null) { const m = ll.match(/(-?\d+\.\d+),(-?\d+\.\d+)/); if (m) { out.lat = +m[1]; out.lng = +m[2]; } }
+  }
+  if (!out.name && out.query) {
+    const parts = out.query.split(',').map(s => s.trim());
+    out.name = parts[0];
+    if (!out.address && parts.length > 1) out.address = parts.slice(1).join(', ');
+  }
+  // 1行目が住所っぽいだけなら店名にしない
+  if (out.name && !out.address && /^〒|\d{3}-\d{4}/.test(out.name)) { out.address = out.name; out.name = ''; }
+  return out;
+}
+
+/* ========================= Place lookup (OpenStreetMap, no API key) ========================= */
+const NOMINATIM = 'https://nominatim.openstreetmap.org';
+const OVERPASS = 'https://overpass-api.de/api/interpreter';
+async function fetchJSON(url, opts = {}, ms = 9000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(url, Object.assign({ signal: ctl.signal, headers: { 'Accept': 'application/json' } }, opts));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+function shortAddress(a, displayName) {
+  if (!a) return displayName || '';
+  const cc = (a.country_code || '').toLowerCase();
+  if (cc === 'jp') {
+    return [a.province || a.state, a.city || a.town || a.village || a.county, a.city_district || a.suburb, a.quarter || a.neighbourhood, a.house_number].filter(Boolean).join('');
+  }
+  const street = [a.house_number, a.road].filter(Boolean).join(' ');
+  return [street, a.city || a.town || a.village || a.suburb, a.state, a.postcode].filter(Boolean).join(', ');
+}
+function fromNominatim(r) {
+  const a = r.address || {};
+  const nm = (r.namedetails && (r.namedetails.name || r.namedetails['name:ja'] || r.namedetails['name:en'])) || r.name || '';
+  return {
+    name: nm,
+    address: shortAddress(a, r.display_name),
+    countryCode: (a.country_code || '').toLowerCase() || null,
+    lat: r.lat != null ? +r.lat : null, lng: r.lon != null ? +r.lon : null,
+    type: typeFromOSM(r.extratags, r.category || r.class, r.type),
+  };
+}
+async function nominatimSearch(q, near) {
+  const u = new URL(NOMINATIM + '/search');
+  u.search = new URLSearchParams({ format: 'jsonv2', q, addressdetails: '1', extratags: '1', namedetails: '1', limit: '5', 'accept-language': 'ja,en' });
+  if (near) {
+    const d = 0.01;
+    u.searchParams.set('viewbox', [near.lng - d, near.lat + d, near.lng + d, near.lat - d].join(','));
+    u.searchParams.set('bounded', '1');
+  }
+  return (await fetchJSON(u)).map(fromNominatim);
+}
+async function nominatimReverse(lat, lng) {
+  const u = new URL(NOMINATIM + '/reverse');
+  u.search = new URLSearchParams({ format: 'jsonv2', lat, lon: lng, zoom: '18', addressdetails: '1', extratags: '1', namedetails: '1', 'accept-language': 'ja,en' });
+  return fromNominatim(await fetchJSON(u));
+}
+async function nearbyPlaces(lat, lng, radius = 120) {
+  const q = `[out:json][timeout:15];(nwr(around:${radius},${lat},${lng})[name][amenity~"^(cafe|restaurant|fast_food|bar|pub|ice_cream|food_court|biergarten|arts_centre)$"];nwr(around:${radius},${lat},${lng})[name][tourism];nwr(around:${radius},${lat},${lng})[name][shop~"^(bakery|pastry|confectionery|coffee|tea)$"];);out center tags 40;`;
+  const j = await fetchJSON(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 15000);
+  const dist = (a, b) => { const R = 6371e3, r = Math.PI / 180; const x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) * r / 2), y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * R; };
+  return (j.elements || []).map(e => {
+    const t = e.tags || {};
+    const la = e.lat ?? e.center?.lat, lo = e.lon ?? e.center?.lon;
+    const jaAddr = [t['addr:province'], t['addr:city'], t['addr:quarter'], t['addr:neighbourhood'], t['addr:block_number'], t['addr:housenumber']].filter(Boolean).join('');
+    const enAddr = [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city']].filter(Boolean).join(', ');
+    return {
+      name: t['name:ja'] && /[ぁ-んァ-ン一-龥]/.test(t.name || '') ? t.name : (t.name || t['name:ja'] || t['name:en']),
+      address: t['addr:street'] ? enAddr : (jaAddr || enAddr),
+      lat: la, lng: lo, countryCode: null,
+      type: typeFromOSM(t),
+      dist: la != null ? dist({ lat, lng }, { lat: la, lng: lo }) : 9e9,
+    };
+  }).filter(x => x.name).sort((a, b) => a.dist - b.dist).slice(0, 15);
+}
+function getPosition() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('nogeo'));
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude }), rej, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  });
+}
 
 /* ========================= Helpers ========================= */
-const TYPES = [
-  { key: 'cafe', label: 'カフェ', emoji: '☕️' },
-  { key: 'restaurant', label: 'レストラン', emoji: '🍽️' },
-  { key: 'museum', label: '美術館', emoji: '🖼️' },
-  { key: 'sightseeing', label: '観光地', emoji: '📍' },
-];
-const typeOf = k => TYPES.find(t => t.key === k) || TYPES[0];
-
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function fmtDate(s) {
   if (!s) return '';
@@ -452,20 +707,19 @@ function fmtDate(s) {
   const w = '日月火水木金土'[new Date(y, m - 1, d).getDay()];
   return `${y}/${m}/${d}（${w}）`;
 }
+function fmtNum(n, c) {
+  const info = cur(c);
+  if (info.dec === 0) return Math.round(n).toLocaleString('en-US');
+  return Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: info.dec, maximumFractionDigits: info.dec });
+}
 function fmtPrice(price, currency) {
   if (price === null || price === undefined || price === '' || isNaN(price)) return '';
-  const n = Number(price);
-  if (currency === 'JPY') return '¥' + Math.round(n).toLocaleString('ja-JP');
-  const s = Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return '$' + s;
+  return cur(currency).sym + fmtNum(Number(price), currency);
 }
-function parsePrice(str) {
-  if (str == null) return null;
-  // 全角数字・カンマ・通貨記号を許容
-  const t = String(str).replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[,，\s$¥￥円]/g, '');
-  if (t === '') return null;
-  const n = Number(t);
-  return isFinite(n) ? n : null;
+function taxLabel(it, mode) {
+  if (it.taxIncluded == null) return '';
+  if (mode === 'en') return it.taxIncluded ? '(tax incl.)' : '+tax';
+  return it.taxIncluded ? '（税込）' : '（税別）';
 }
 function itemName(it, mode) {
   const ja = (it.nameJa || '').trim(), en = (it.nameEn || '').trim();
@@ -474,13 +728,50 @@ function itemName(it, mode) {
   if (ja && en) return `${ja} / ${en}`;
   return ja || en;
 }
-function itemLine(it, mode) {
+function itemLine(it, mode, withTax) {
   const name = itemName(it, mode);
-  const price = fmtPrice(it.price, it.currency);
-  return [name, price].filter(Boolean).join(' ');
+  let price = fmtPrice(it.price, it.currency);
+  if (price && withTax) { const t = taxLabel(it, mode); price += (t.startsWith('（') ? '' : ' ') + t; }
+  return [name, price.trim()].filter(Boolean).join(' ');
 }
-function placeText(pl, items, mode) {
-  return [pl.name, ...items.map(it => itemLine(it, mode))].join('\n');
+function placeText(pl, items, mode, withTax) {
+  return [pl.name, ...items.map(it => itemLine(it, mode, withTax))].join('\n');
+}
+
+/* 値段入力：数字だけで入力でき、小数のある通貨は自動で「.」が入る（650 → 6.50） */
+function priceInput(input, getCurrency, initial) {
+  let digits = '';
+  const dec = () => cur(getCurrency()).dec;
+  function show() {
+    if (!digits) { input.value = ''; return; }
+    const d = dec();
+    if (d === 0) { input.value = Number(digits).toLocaleString('en-US'); return; }
+    const s = digits.padStart(d + 1, '0');
+    input.value = Number(s.slice(0, -d)).toLocaleString('en-US') + '.' + s.slice(-d);
+  }
+  function set(v) {
+    if (v == null || v === '' || isNaN(v)) { digits = ''; show(); return; }
+    const d = dec();
+    digits = String(Math.round(Number(v) * Math.pow(10, d)));
+    if (digits === '0') digits = '';
+    show();
+  }
+  input.setAttribute('inputmode', 'numeric');
+  input.addEventListener('input', () => {
+    const raw = input.value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    digits = raw.replace(/\D/g, '').replace(/^0+/, '').slice(0, 10);
+    show();
+    const L = input.value.length; try { input.setSelectionRange(L, L); } catch (e) {}
+  });
+  input.addEventListener('focus', () => { const L = input.value.length; setTimeout(() => { try { input.setSelectionRange(L, L); } catch (e) {} }, 0); });
+  set(initial);
+  return {
+    get value() { if (!digits) return null; return Number(digits) / Math.pow(10, dec()); },
+    clear() { digits = ''; show(); },
+    set,
+    // 通貨を切り替えたら、入力した数字はそのままで桁を付け直す
+    refresh() { show(); },
+  };
 }
 
 async function copyText(text) {
@@ -508,7 +799,7 @@ function toast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
 }
 function haptic() { try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} }
 
@@ -518,12 +809,15 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  paste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/></svg>',
 };
 
 /* ========================= State ========================= */
 const state = {
   currency: 'USD',
   nameMode: 'both', // both | ja | en
+  withTax: true,
 };
 
 const app = document.getElementById('app');
@@ -559,17 +853,14 @@ async function renderHome() {
         <div class="empty">
           <div class="big">🧾</div>
           <div>まだお店・場所がありません。<br>下のボタンから追加してください。</div>
-        </div>` : places.map(pl => {
-          const t = typeOf(pl.type);
-          return `
+        </div>` : places.map(pl => `
           <div class="place-card">
             <button class="main" data-open="${esc(pl.id)}">
               <div class="name">${esc(pl.name) || '（名前なし）'}</div>
-              <div class="meta"><span class="tag">${t.emoji} ${t.label}</span><span>${fmtDate(pl.date)}</span><span>${counts[pl.id] || 0}品</span></div>
+              <div class="meta">${pl.type ? `<span class="tag">${typeEmoji(pl.type)} ${esc(typeLabel(pl.type))}</span>` : ''}<span>${fmtDate(pl.date)}</span><span>${counts[pl.id] || 0}品</span></div>
             </button>
             <button class="copy" data-copy="${esc(pl.id)}" aria-label="${esc(pl.name)}をコピー">${ICON.copy}</button>
-          </div>`;
-        }).join('')}
+          </div>`).join('')}
     </main>
     <div class="dock">
       <button class="btn primary" id="newBtn">${ICON.plus}お店・場所を追加</button>
@@ -581,23 +872,56 @@ async function renderHome() {
   app.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
     const pl = places.find(x => x.id === b.dataset.copy);
     const its = await DB.itemsOf(pl.id);
-    const ok = await copyText(placeText(pl, its, state.nameMode));
+    const ok = await copyText(placeText(pl, its, state.nameMode, state.withTax));
     haptic();
     toast(ok ? `コピーしました（${its.length}品）` : 'コピーできませんでした');
   });
 }
 
-/* ========================= New place ========================= */
-function placeFormHTML(pl) {
+/* ========================= Place form (new / edit) ========================= */
+function placeFormHTML(pl, isNew) {
+  const label = typeLabel(pl.type);
+  const isPreset = TYPE_PRESETS.some(t => t[0] === label);
   return `
+    ${isNew ? `
+    <div class="lookup">
+      <div class="lookup-title">${ICON.pin}Googleマップから自動入力</div>
+      <textarea class="input area" id="mapsText" rows="2" placeholder="Googleマップの「共有」→「コピー」したリンクを貼り付け"></textarea>
+      <div class="lookup-btns">
+        <button type="button" class="btn small" id="pasteBtn">${ICON.paste}貼り付けて読み込む</button>
+        <button type="button" class="btn small" id="nearBtn">${ICON.pin}近くのお店から選ぶ</button>
+      </div>
+      <div class="lookup-status" id="lookupStatus"></div>
+      <div id="cands"></div>
+    </div>` : ''}
     <div class="field">
       <label for="pName">お店・場所の名前</label>
       <input class="input" id="pName" type="text" enterkeyhint="done" autocomplete="off" placeholder="例：Blue Bottle Coffee" value="${esc(pl.name)}">
     </div>
     <div class="field">
+      <label for="pAddr">住所</label>
+      <input class="input" id="pAddr" type="text" autocomplete="off" placeholder="自動入力 / 任意" value="${esc(pl.address)}">
+    </div>
+    <div class="field">
       <label>種類</label>
-      <div class="chips" id="pType">
-        ${TYPES.map(t => `<button type="button" class="chip" data-type="${t.key}" aria-pressed="${pl.type === t.key}">${t.emoji} ${t.label}</button>`).join('')}
+      <div class="chips wrap" id="pType">
+        ${TYPE_PRESETS.map(([l, e]) => `<button type="button" class="chip" data-type="${esc(l)}" aria-pressed="${label === l}">${e} ${l}</button>`).join('')}
+      </div>
+      <input class="input" id="pTypeOther" type="text" autocomplete="off" placeholder="その他の種類を入力（例：タコス）" value="${isPreset ? '' : esc(label)}" style="margin-top:8px">
+    </div>
+    <div class="field two">
+      <div>
+        <label for="pCur">通貨</label>
+        <select class="input" id="pCur">
+          ${Object.entries(CURRENCIES).map(([k, v]) => `<option value="${k}" ${pl.currency === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>値段の表示</label>
+        <div class="toggle2" id="pTax">
+          <button type="button" data-tax="incl" aria-pressed="${pl.taxMode === 'incl'}">税込</button>
+          <button type="button" data-tax="excl" aria-pressed="${pl.taxMode === 'excl'}">税別</button>
+        </div>
       </div>
     </div>
     <div class="field">
@@ -605,49 +929,183 @@ function placeFormHTML(pl) {
       <input class="input" id="pDate" type="date" value="${esc(pl.date)}">
     </div>`;
 }
-function bindPlaceForm(root, pl) {
-  root.querySelectorAll('[data-type]').forEach(b => b.onclick = () => {
-    pl.type = b.dataset.type;
-    root.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', x === b));
+
+function bindPlaceForm(root, pl, isNew) {
+  const $ = s => root.querySelector(s);
+  const other = $('#pTypeOther');
+  let taxTouched = !isNew, curTouched = !isNew;
+  function setType(label) {
+    pl.type = label;
+    let hit = false;
+    root.querySelectorAll('[data-type]').forEach(x => { const on = x.dataset.type === label; hit = hit || on; x.setAttribute('aria-pressed', on); });
+    other.value = hit ? '' : label;
+  }
+  function setTax(t) { pl.taxMode = t; root.querySelectorAll('[data-tax]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tax === t)); }
+  function setCurrency(c) { pl.currency = c; $('#pCur').value = c; }
+  root.querySelectorAll('[data-type]').forEach(b => b.onclick = () => setType(b.dataset.type));
+  other.addEventListener('input', () => {
+    const v = other.value.trim();
+    pl.type = v;
+    root.querySelectorAll('[data-type]').forEach(x => x.setAttribute('aria-pressed', !v && false));
+    if (!v) pl.type = '';
   });
+  root.querySelectorAll('[data-tax]').forEach(b => b.onclick = () => { taxTouched = true; setTax(b.dataset.tax); });
+  $('#pCur').onchange = () => {
+    curTouched = true;
+    pl.currency = $('#pCur').value;
+    if (!taxTouched) setTax(taxDefaultFor(pl.countryCode, pl.currency));
+  };
+
+  function applyCountry(cc) {
+    if (!cc) return;
+    pl.countryCode = cc;
+    const c = currencyForCountry(cc);
+    if (c && !curTouched) setCurrency(c);
+    if (!taxTouched) setTax(taxDefaultFor(cc, pl.currency));
+  }
+  function applyInfo(info, overwriteName) {
+    if (info.name && (overwriteName || !$('#pName').value.trim())) $('#pName').value = info.name;
+    if (info.address) { $('#pAddr').value = info.address; pl.address = info.address; }
+    if (info.lat != null) { pl.lat = info.lat; pl.lng = info.lng; }
+    if (info.type) setType(info.type);
+    applyCountry(info.countryCode || countryFromText(info.address));
+  }
+
+  if (!isNew) return { applyInfo };
+
+  const status = $('#lookupStatus'), cands = $('#cands'), ta = $('#mapsText');
+  const say = (msg, kind) => { status.textContent = msg; status.className = 'lookup-status' + (kind ? ' ' + kind : ''); };
+  function showCands(list, title) {
+    if (!list.length) { cands.innerHTML = ''; return; }
+    cands.innerHTML = `<div class="cand-title">${esc(title)}</div>` + list.map((c, i) => `
+      <button type="button" class="cand" data-i="${i}">
+        <div class="cn">${esc(c.name)}${c.type ? ` <span class="tag">${typeEmoji(c.type)} ${esc(c.type)}</span>` : ''}</div>
+        <div class="ca">${esc([c.address, c.dist != null && c.dist < 9e8 ? `約${Math.round(c.dist)}m` : ''].filter(Boolean).join(' ・ '))}</div>
+      </button>`).join('');
+    cands.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => {
+      const c = list[+b.dataset.i];
+      cands.innerHTML = '';
+      applyInfo(c, true);
+      say('✅ 入力しました。違うところは直接直せます', 'ok');
+      // 近くの候補は国が分からないので、座標から国だけ調べる
+      if (!c.countryCode && c.lat != null) {
+        try { const r = await nominatimReverse(c.lat, c.lng); applyCountry(r.countryCode); if (!$('#pAddr').value && r.address) { $('#pAddr').value = r.address; pl.address = r.address; } } catch (e) {}
+      }
+    });
+  }
+
+  async function runNearby(prefix) {
+    say((prefix || '') + '現在地を確認しています…');
+    let pos;
+    try { pos = await getPosition(); } catch (e) { say('位置情報が使えませんでした。名前を入力してください', 'warn'); return; }
+    say((prefix || '') + '近くのお店を探しています…');
+    try {
+      const list = await nearbyPlaces(pos.lat, pos.lng);
+      if (!list.length) { say('近くにお店が見つかりませんでした。名前を入力してください', 'warn'); return; }
+      say('');
+      showCands(list, 'どのお店ですか？（近い順）');
+    } catch (e) { say('検索できませんでした（電波を確認してください）。名前は手入力できます', 'warn'); }
+  }
+
+  async function lookup(text) {
+    cands.innerHTML = '';
+    const info = parseMapsShare(text);
+    if (info.url) pl.mapsUrl = info.url;
+    if (!info.name && !info.address && info.lat == null) {
+      if (info.short) return runNearby('短縮リンクだけでは店名が読めないため、');
+      say('Googleマップのリンクが見つかりませんでした', 'warn'); return;
+    }
+    applyInfo(info, true);
+    const have = [];
+    say('お店の情報を調べています…');
+    try {
+      let results = [];
+      const near = info.lat != null ? { lat: info.lat, lng: info.lng } : null;
+      if (info.name) results = await nominatimSearch(info.name, near);
+      if (!results.length && info.name && info.address) results = await nominatimSearch(info.name + ' ' + info.address);
+      if (!results.length && near) results = [await nominatimReverse(near.lat, near.lng)];
+      const best = results[0];
+      if (best) {
+        const keepAddr = info.address;
+        applyInfo({ address: keepAddr ? '' : best.address, type: best.type, countryCode: best.countryCode, lat: info.lat ?? best.lat, lng: info.lng ?? best.lng }, false);
+        if (best.type) have.push('種類');
+        if (best.countryCode) have.push('国');
+      }
+    } catch (e) { /* オフラインなど：貼り付けた内容だけで入力 */ }
+    if ($('#pName').value) have.unshift('店名');
+    if ($('#pAddr').value) have.splice(1, 0, '住所');
+    if (!pl.countryCode) applyCountry(countryFromText($('#pAddr').value));
+    say(have.length ? `✅ ${have.join('・')}を入力しました${have.includes('種類') ? '' : '（種類は下から選んでください）'}` : '読み取れた情報が少なかったので、手で入力してください', have.length ? 'ok' : 'warn');
+  }
+
+  $('#pasteBtn').onclick = async () => {
+    let t = ta.value.trim();
+    if (!t && navigator.clipboard && navigator.clipboard.readText) {
+      try { t = await navigator.clipboard.readText(); ta.value = t; } catch (e) { /* 拒否された */ }
+    }
+    if (!t) { ta.focus(); say('上の欄を長押しして「ペースト」してから、もう一度押してください', 'warn'); return; }
+    lookup(t);
+  };
+  ta.addEventListener('paste', () => setTimeout(() => lookup(ta.value), 30));
+  $('#nearBtn').onclick = () => runNearby();
+  return { applyInfo };
+}
+
+function readPlaceForm(root, pl) {
+  pl.name = root.querySelector('#pName').value.trim();
+  pl.address = root.querySelector('#pAddr').value.trim();
+  pl.date = root.querySelector('#pDate').value || pl.date || todayStr();
+  pl.currency = root.querySelector('#pCur').value;
+  const other = root.querySelector('#pTypeOther').value.trim();
+  if (other) pl.type = other;
+  if (!pl.countryCode) pl.countryCode = countryFromText(pl.address);
+  return pl;
 }
 
 async function renderNewPlace() {
-  const lastType = await DB.getMeta('lastType', 'cafe');
-  const pl = normalizePlace({ type: lastType, date: todayStr() });
+  const lastType = await DB.getMeta('lastType', 'カフェ');
+  const lastCur = await DB.getMeta('lastPlaceCurrency', state.currency || 'USD');
+  const pl = normalizePlace({ type: lastType, date: todayStr(), currency: lastCur });
+  pl.taxMode = taxDefaultFor(null, lastCur);
   app.innerHTML = `
     <header class="top">
       <button class="icon-btn" id="back" aria-label="戻る">${ICON.back}</button>
       <h1>お店・場所を追加</h1>
     </header>
-    <main class="scroll">${placeFormHTML(pl)}</main>
+    <main class="scroll">${placeFormHTML(pl, true)}</main>
     <div class="dock">
       <button class="btn primary" id="save">作成して項目を入力</button>
     </div>`;
-  bindPlaceForm(app, pl);
+  bindPlaceForm(app, pl, true);
   const name = app.querySelector('#pName');
-  const save = async () => {
-    pl.name = name.value.trim();
-    pl.date = app.querySelector('#pDate').value || todayStr();
+  app.querySelector('#save').onclick = async () => {
+    readPlaceForm(app, pl);
     if (!pl.name) { name.focus(); toast('名前を入れてください'); return; }
     await DB.putPlace(pl);
     await DB.setMeta('lastType', pl.type);
+    await DB.setMeta('lastPlaceCurrency', pl.currency);
     haptic();
     location.replace('#/place/' + encodeURIComponent(pl.id) + '?new');
   };
   name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); name.blur(); } });
-  app.querySelector('#save').onclick = save;
   app.querySelector('#back').onclick = () => history.length > 1 ? history.back() : go('#/');
-  setTimeout(() => name.focus(), 50);
 }
 
 /* ========================= Place detail ========================= */
+function curPairHTML(main, attr, selected) {
+  const alt = main === 'JPY' ? 'USD' : 'JPY';
+  return [main, alt].map(c => `<button type="button" data-${attr}="${c}" aria-pressed="${selected === c}">${esc(cur(c).sym.trim())}<br>${c}</button>`).join('');
+}
+
 async function renderPlace(idRaw) {
   const [id, flag] = idRaw.split('?');
-  const pl = await DB.getPlace(id);
-  if (!pl) return go('#/');
+  const raw = await DB.getPlace(id);
+  if (!raw) return go('#/');
+  const pl = normalizePlace(raw);
   let items = await DB.itemsOf(id);
-  const t = typeOf(pl.type);
+  const mainCur = placeCurrency(pl, items);
+  let curNow = mainCur;
+  let taxNow = placeTax(pl, mainCur);
 
   app.innerHTML = `
     <header class="top">
@@ -656,19 +1114,20 @@ async function renderPlace(idRaw) {
       <button class="icon-btn" id="editPlace" aria-label="お店を編集">${ICON.more}</button>
     </header>
     <div class="place-head">
-      <div class="meta"><span class="tag">${t.emoji} ${t.label}</span><span>${fmtDate(pl.date)}</span></div>
+      <div class="meta">${pl.type ? `<span class="tag">${typeEmoji(pl.type)} ${esc(typeLabel(pl.type))}</span>` : ''}<span>${fmtDate(pl.date)}</span>${pl.address ? `<span class="addr">${esc(pl.address)}</span>` : ''}</div>
       <button class="btn copy-big" id="copyAll">${ICON.copy}<span id="copyLabel">一覧をコピー</span></button>
-      <div class="copy-opts" role="group" aria-label="コピーする名前">
+      <div class="copy-opts" role="group" aria-label="コピーの形式">
         <button class="seg" data-mode="both">日本語＋英語</button>
         <button class="seg" data-mode="ja">日本語</button>
         <button class="seg" data-mode="en">English</button>
+        <button class="seg" id="taxOpt">税表記</button>
       </div>
     </div>
     <main class="scroll" id="scroller">
       <div class="count-line" id="countLine"></div>
       <ul class="items" id="items"></ul>
     </main>
-    <form class="entry" id="entry" autocomplete="off">
+    <form class="entry" id="entry" autocomplete="off" novalidate>
       <div class="row">
         <input class="input" id="nJa" type="text" placeholder="名前（日本語）" enterkeyhint="next" lang="ja">
       </div>
@@ -676,59 +1135,73 @@ async function renderPlace(idRaw) {
         <input class="input" id="nEn" type="text" placeholder="Name (English)" enterkeyhint="next" lang="en" autocapitalize="words">
       </div>
       <div class="row">
-        <input class="input price" id="price" type="text" inputmode="decimal" placeholder="値段" enterkeyhint="done">
-        <div class="cur" role="group" aria-label="通貨">
-          <button type="button" data-cur="USD">$ USD</button>
-          <button type="button" data-cur="JPY">¥ JPY</button>
+        <input class="input price" id="price" type="text" placeholder="値段" enterkeyhint="done">
+        <div class="cur" role="group" aria-label="通貨">${curPairHTML(mainCur, 'cur', curNow)}</div>
+        <div class="toggle2 tax" role="group" aria-label="税">
+          <button type="button" data-tax="incl">税込</button>
+          <button type="button" data-tax="excl">税別</button>
         </div>
       </div>
       <button class="btn primary" type="submit" id="addBtn">${ICON.plus}追加して次へ</button>
     </form>`;
 
   const $ = s => app.querySelector(s);
-  const list = $('#items'), nJa = $('#nJa'), nEn = $('#nEn'), price = $('#price');
+  const list = $('#items'), nJa = $('#nJa'), nEn = $('#nEn');
+  const price = priceInput($('#price'), () => curNow);
 
   function renderItems(flashId) {
     list.innerHTML = items.map(it => `
       <li><button class="item${it.id === flashId ? ' flash' : ''}" data-id="${esc(it.id)}">
         <div class="n"><div class="ja">${esc(it.nameJa)}</div><div class="en">${esc(it.nameEn)}</div></div>
-        <div class="p">${esc(fmtPrice(it.price, it.currency))}</div>
+        <div class="p">${esc(fmtPrice(it.price, it.currency))}${it.price != null && it.taxIncluded != null ? `<small>${it.taxIncluded ? '税込' : '税別'}</small>` : ''}</div>
       </button></li>`).join('');
     $('#countLine').textContent = items.length ? `${items.length}品（タップで編集）` : 'まだ項目がありません。下の欄から追加してください。';
     $('#copyAll').disabled = items.length === 0;
     list.querySelectorAll('[data-id]').forEach(b => b.onclick = () => openItemSheet(items.find(x => x.id === b.dataset.id)));
   }
   function setCur(c) {
-    state.currency = c;
+    curNow = c;
     app.querySelectorAll('[data-cur]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cur === c));
-    price.placeholder = c === 'JPY' ? '値段（円）' : '値段（ドル）';
+    $('#price').placeholder = cur(c).dec ? '650→6.50' : (c === 'JPY' ? '値段（円）' : '値段');
+    price.refresh();
+  }
+  function setTax(t) {
+    taxNow = t;
+    app.querySelectorAll('#entry [data-tax]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tax === t));
   }
   function setMode(m) {
     state.nameMode = m;
     app.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
   }
-  setCur(state.currency);
+  function setWithTax(v) { state.withTax = v; $('#taxOpt').setAttribute('aria-pressed', v); }
+  setCur(curNow);
+  setTax(taxNow);
   setMode(state.nameMode);
+  setWithTax(state.withTax);
   renderItems();
 
-  app.querySelectorAll('[data-cur]').forEach(b => b.onclick = () => { setCur(b.dataset.cur); DB.setMeta('currency', b.dataset.cur); });
+  app.querySelectorAll('[data-cur]').forEach(b => b.onclick = () => setCur(b.dataset.cur));
+  app.querySelectorAll('#entry [data-tax]').forEach(b => b.onclick = () => {
+    setTax(b.dataset.tax);
+    pl.taxMode = b.dataset.tax; DB.putPlace(pl); // このお店の初期値として覚える
+  });
   app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { setMode(b.dataset.mode); DB.setMeta('nameMode', b.dataset.mode); });
+  $('#taxOpt').onclick = () => { setWithTax(!state.withTax); DB.setMeta('withTax', state.withTax); toast(state.withTax ? 'コピーに税込/税別を付けます' : 'コピーに税込/税別を付けません'); };
 
   // Enter で次の欄へ
   nJa.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); nEn.focus(); } });
-  nEn.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); price.focus(); } });
+  nEn.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#price').focus(); } });
 
   $('#entry').onsubmit = async (e) => {
     e.preventDefault();
     const ja = nJa.value.trim(), en = nEn.value.trim();
-    const pr = parsePrice(price.value);
     if (!ja && !en) { toast('名前を入れてください'); nJa.focus(); return; }
-    if (price.value.trim() && pr === null) { toast('値段は数字で入れてください'); price.focus(); return; }
-    const it = normalizeItem({ placeId: pl.id, nameJa: ja, nameEn: en, price: pr, currency: state.currency, order: Date.now() });
+    const pr = price.value;
+    const it = normalizeItem({ placeId: pl.id, nameJa: ja, nameEn: en, price: pr, currency: curNow, taxIncluded: pr == null ? null : taxNow === 'incl', order: Date.now() });
     await DB.putItem(it);
     items.push(it);
     renderItems(it.id);
-    nJa.value = ''; nEn.value = ''; price.value = '';
+    nJa.value = ''; nEn.value = ''; price.clear();
     nJa.focus();
     haptic();
     const sc = $('#scroller'); sc.scrollTop = sc.scrollHeight;
@@ -736,45 +1209,52 @@ async function renderPlace(idRaw) {
   };
 
   $('#copyAll').onclick = async () => {
-    const ok = await copyText(placeText(pl, items, state.nameMode));
+    const ok = await copyText(placeText(pl, items, state.nameMode, state.withTax));
     haptic();
     toast(ok ? `コピーしました（${items.length}品）` : 'コピーできませんでした');
   };
   $('#back').onclick = () => go('#/');
-  $('#editPlace').onclick = () => openPlaceSheet(pl);
+  $('#editPlace').onclick = () => openPlaceSheet(pl, mainCur, taxNow);
 
   function openItemSheet(it) {
     const draft = Object.assign({}, it);
+    let dTax = it.taxIncluded == null ? (taxNow === 'incl') : it.taxIncluded;
     openSheet(`
       <h2>項目を編集</h2>
       <div class="field"><label for="eJa">名前（日本語）</label><input class="input" id="eJa" type="text" value="${esc(it.nameJa)}"></div>
       <div class="field"><label for="eEn">Name (English)</label><input class="input" id="eEn" type="text" value="${esc(it.nameEn)}" autocapitalize="words"></div>
       <div class="field"><label for="ePr">値段</label>
-        <div class="entry" style="padding:0;border:0;box-shadow:none;background:none"><div class="row">
-          <input class="input price" id="ePr" type="text" inputmode="decimal" value="${it.price ?? ''}">
-          <div class="cur" id="eCur">
-            <button type="button" data-ecur="USD" aria-pressed="${it.currency === 'USD'}">$ USD</button>
-            <button type="button" data-ecur="JPY" aria-pressed="${it.currency === 'JPY'}">¥ JPY</button>
-          </div>
-        </div></div>
+        <div class="entry flat"><div class="row">
+          <input class="input price" id="ePr" type="text">
+          <div class="cur">${curPairHTML(mainCur === it.currency || (it.currency !== 'JPY' && it.currency !== 'USD') ? it.currency : mainCur, 'ecur', it.currency)}</div>
+        </div>
+        <div class="row"><div class="toggle2 small">
+          <button type="button" data-etax="incl" aria-pressed="${dTax}">税込</button>
+          <button type="button" data-etax="excl" aria-pressed="${!dTax}">税別</button>
+        </div></div></div>
       </div>
       <div class="btns">
         <button class="btn primary" id="eSave">保存</button>
         <button class="btn" id="eCancel">キャンセル</button>
         <button class="btn danger" id="eDel">この項目を削除</button>
       </div>`, (sh) => {
+      const ep = priceInput(sh.querySelector('#ePr'), () => draft.currency, it.price);
       sh.querySelectorAll('[data-ecur]').forEach(b => b.onclick = () => {
         draft.currency = b.dataset.ecur;
         sh.querySelectorAll('[data-ecur]').forEach(x => x.setAttribute('aria-pressed', x === b));
+        ep.refresh();
+      });
+      sh.querySelectorAll('[data-etax]').forEach(b => b.onclick = () => {
+        dTax = b.dataset.etax === 'incl';
+        sh.querySelectorAll('[data-etax]').forEach(x => x.setAttribute('aria-pressed', x === b));
       });
       sh.querySelector('#eCancel').onclick = closeSheet;
       sh.querySelector('#eSave').onclick = async () => {
         draft.nameJa = sh.querySelector('#eJa').value.trim();
         draft.nameEn = sh.querySelector('#eEn').value.trim();
-        const raw = sh.querySelector('#ePr').value;
-        draft.price = parsePrice(raw);
+        draft.price = ep.value;
+        draft.taxIncluded = draft.price == null ? null : dTax;
         if (!draft.nameJa && !draft.nameEn) { toast('名前を入れてください'); return; }
-        if (String(raw).trim() && draft.price === null) { toast('値段は数字で入れてください'); return; }
         await DB.putItem(draft);
         items = items.map(x => x.id === draft.id ? draft : x);
         closeSheet(); renderItems(draft.id); toast('保存しました');
@@ -795,21 +1275,20 @@ async function renderPlace(idRaw) {
   }
 }
 
-function openPlaceSheet(pl) {
-  const draft = Object.assign({}, pl);
+function openPlaceSheet(pl, mainCur, taxNow) {
+  const draft = Object.assign({}, pl, { currency: pl.currency || mainCur, taxMode: pl.taxMode || taxNow });
   openSheet(`
     <h2>お店・場所を編集</h2>
-    ${placeFormHTML(draft)}
+    ${placeFormHTML(draft, false)}
     <div class="btns">
       <button class="btn primary" id="sSave">保存</button>
       <button class="btn" id="sCancel">キャンセル</button>
       <button class="btn danger" id="sDel">このお店と全項目を削除</button>
     </div>`, (sh) => {
-    bindPlaceForm(sh, draft);
+    bindPlaceForm(sh, draft, false);
     sh.querySelector('#sCancel').onclick = closeSheet;
     sh.querySelector('#sSave').onclick = async () => {
-      draft.name = sh.querySelector('#pName').value.trim();
-      draft.date = sh.querySelector('#pDate').value || draft.date;
+      readPlaceForm(sh, draft);
       if (!draft.name) { toast('名前を入れてください'); return; }
       await DB.putPlace(draft);
       closeSheet(); route(); toast('保存しました');
@@ -844,7 +1323,7 @@ async function renderSettings() {
       </div>
       <p class="note">機種変更やSafariのデータ削除の前に書き出しておくと安心です。復元は既存データに追加・上書きします。</p>
       <div class="section-title">このアプリについて</div>
-      <p class="note">値段メモ v1 ・データ形式 v${SCHEMA_VERSION}</p>
+      <p class="note">値段メモ v2 ・データ形式 v${SCHEMA_VERSION}</p>
     </main>`;
   app.querySelector('#back').onclick = () => go('#/');
   app.querySelector('#exportBtn').onclick = async () => {
@@ -906,6 +1385,7 @@ window.addEventListener('resize', fitViewport);
   try {
     state.currency = await DB.getMeta('currency', 'USD');
     state.nameMode = await DB.getMeta('nameMode', 'both');
+    state.withTax = await DB.getMeta('withTax', true);
   } catch (e) {
     app.innerHTML = '<div class="empty"><div class="big">⚠️</div>この端末では保存領域が使えません。<br>プライベートブラウズをオフにしてください。</div>';
     return;
